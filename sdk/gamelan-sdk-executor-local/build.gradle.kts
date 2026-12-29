@@ -17,6 +17,7 @@ dependencies {
     api(libs.io.smallrye.reactive.mutiny)
     api(libs.io.smallrye.reactive.smallrye.mutiny.vertx.core)
     testImplementation(libs.org.junit.jupiter.junit.jupiter)
+    testImplementation(libs.org.mockito.mockito.junit.jupiter.x1)
     compileOnly(libs.org.projectlombok.lombok)
 }
 

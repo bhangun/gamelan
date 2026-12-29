@@ -48,6 +48,7 @@ dependencies {
     api(libs.io.quarkus.quarkus.micrometer)
     api(libs.io.quarkus.quarkus.micrometer.registry.prometheus)
     api(libs.io.quarkus.quarkus.smallrye.fault.tolerance)
+    testImplementation(libs.io.quarkus.quarkus.rest)
     testImplementation(libs.io.quarkus.quarkus.junit)
     testImplementation(libs.io.quarkus.quarkus.junit.mockito)
     testImplementation(libs.io.rest.assured.rest.assured) {
@@ -67,6 +68,7 @@ dependencies {
         exclude(mapOf("group" to "commons-logging", "module" to "commons-logging"))
     }
     testImplementation(libs.io.quarkus.quarkus.test.security)
+    testImplementation("org.testcontainers:junit-jupiter:1.19.3")
     testImplementation(testFixtures(project(":gamelan-engine-spi")))
     testFixturesImplementation(libs.org.junit.jupiter.junit.jupiter.api)
     compileOnly(libs.org.projectlombok.lombok)
