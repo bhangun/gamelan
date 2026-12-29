@@ -181,6 +181,24 @@ if [ -n "$NEW_VERSION" ]; then
         fi
     fi
 
+    # Update standalone CLI POM parent version (not in root reactor modules)
+    if [ -f "ui/gamelan-cli/pom.xml" ]; then
+        echo -e "${BLUE}>>> Updating CLI POM parent version...${NC}"
+        if [ "$DRY_RUN" = true ]; then
+            echo -e "${YELLOW}[DRY-RUN]${NC} update <parent><version> to $NEW_VERSION in ui/gamelan-cli/pom.xml"
+        else
+            awk -v ver="$NEW_VERSION" '
+                /<parent>/ { in_parent=1 }
+                /<\/parent>/ { in_parent=0 }
+                in_parent && /<version>.*<\/version>/ {
+                    sub(/<version>.*<\/version>/, "<version>" ver "</version>")
+                    in_parent=0
+                }
+                { print }
+            ' ui/gamelan-cli/pom.xml > ui/gamelan-cli/pom.xml.tmp && mv ui/gamelan-cli/pom.xml.tmp ui/gamelan-cli/pom.xml
+        fi
+    fi
+
     # Update Gradle version in gradle.properties (single source of truth for Gradle builds)
     if [ -f "gradle.properties" ]; then
         echo -e "${BLUE}>>> Updating Gradle version in gradle.properties...${NC}"
