@@ -9,7 +9,9 @@ public class RedisDelayedTaskPromoterTestResource extends RedisTaskQueueTestReso
     @Override
     public Map<String, String> start() {
         Map<String, String> config = new HashMap<>(super.start());
-        config.put("gamelan.task-queue.redis.delayed.enabled", "true");
+        if (isDockerAvailable()) {
+            config.put("gamelan.task-queue.redis.delayed.enabled", "true");
+        }
         return Map.copyOf(config);
     }
 }

@@ -12,6 +12,7 @@ import jakarta.inject.Inject;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIf;
 
 import io.quarkus.redis.datasource.ReactiveRedisDataSource;
 import io.quarkus.redis.datasource.stream.XGroupCreateArgs;
@@ -32,6 +33,7 @@ import tech.kayys.gamelan.engine.workflow.WorkflowRunId;
 @QuarkusTest
 @TestProfile(RedisDelayedTaskPromoterTestProfile.class)
 @QuarkusTestResource(value = RedisDelayedTaskPromoterTestResource.class, restrictToAnnotatedClass = true)
+@EnabledIf("tech.kayys.gamelan.scheduler.redis.RedisTaskQueueTestResource#isDockerAvailable")
 class RedisDelayedTaskPromoterQuarkusTest {
 
     private static final RedisTaskQueueKeyspace KEYSPACE =

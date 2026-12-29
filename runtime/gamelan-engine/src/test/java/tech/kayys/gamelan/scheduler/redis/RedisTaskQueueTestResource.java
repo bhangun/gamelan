@@ -2,6 +2,7 @@ package tech.kayys.gamelan.scheduler.redis;
 
 import java.util.Map;
 
+import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.utility.DockerImageName;
 
@@ -14,8 +15,23 @@ public class RedisTaskQueueTestResource implements QuarkusTestResourceLifecycleM
 
     private GenericContainer<?> redis;
 
+    public static boolean isDockerAvailable() {
+        try {
+            return DockerClientFactory.instance().isDockerAvailable();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     @Override
     public Map<String, String> start() {
+        if (!isDockerAvailable()) {
+            return Map.of(
+                    "gamelan.scheduler.mode", "redis",
+                    "gamelan.task-worker.enabled", "false",
+                    "gamelan.task-queue.redis.delayed.enabled", "false",
+                    "quarkus.redis.devservices.enabled", "false");
+        }
         redis = new GenericContainer<>(DockerImageName.parse("redis:7.4-alpine"))
                 .withExposedPorts(6379);
         redis.start();

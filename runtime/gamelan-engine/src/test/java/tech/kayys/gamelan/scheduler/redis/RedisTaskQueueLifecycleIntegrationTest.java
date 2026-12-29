@@ -13,6 +13,7 @@ import jakarta.inject.Inject;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIf;
 
 import io.quarkus.redis.datasource.ReactiveRedisDataSource;
 import io.quarkus.redis.datasource.stream.XGroupCreateArgs;
@@ -34,6 +35,7 @@ import tech.kayys.gamelan.scheduler.TaskQueueMetadata;
 @QuarkusTest
 @TestProfile(RedisTaskQueueTestProfile.class)
 @QuarkusTestResource(value = RedisTaskQueueTestResource.class, restrictToAnnotatedClass = true)
+@EnabledIf("tech.kayys.gamelan.scheduler.redis.RedisTaskQueueTestResource#isDockerAvailable")
 class RedisTaskQueueLifecycleIntegrationTest {
 
     @Inject
