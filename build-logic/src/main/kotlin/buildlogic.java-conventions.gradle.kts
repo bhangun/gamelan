@@ -16,6 +16,11 @@ val publishEnabled = providers.gradleProperty("gamelan.publish.enabled")
     .map(String::toBoolean)
     .orElse(false)
 val publishRepositoryUrl = providers.gradleProperty("gamelan.publish.url")
+    .orElse(
+        providers.environmentVariable("GITHUB_REPOSITORY")
+            .filter { it.isNotBlank() }
+            .map { "https://maven.pkg.github.com/$it" }
+    )
     .orElse("https://maven.pkg.github.com/andalus-ai/gamelan")
 val publishUsername = providers.gradleProperty("gamelan.publish.username")
     .orElse(providers.environmentVariable("GITHUB_ACTOR"))

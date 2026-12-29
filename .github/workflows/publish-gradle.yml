@@ -45,6 +45,7 @@ jobs:
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
           GAMELAN_VERSION: ${{ github.event.inputs.version || '1.0.0-SNAPSHOT' }}
         run: |
           test -n "$GITHUB_TOKEN"
@@ -55,4 +56,5 @@ jobs:
             -x test \
             --parallel \
             -Pgamelan.publish.enabled=true \
+            -Pgamelan.publish.url="https://maven.pkg.github.com/${GITHUB_REPOSITORY}" \
             -Pgamelan.version="$GAMELAN_VERSION"
