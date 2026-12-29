@@ -64,6 +64,14 @@ public class RedisDelayedTaskPromoter {
     private volatile ScheduledExecutorService scheduler;
     volatile RedisTaskQueueKeyspace keyspace; // package-private for the promoter tests
 
+    boolean isEnabled() {
+        return enabled;
+    }
+
+    RedisTaskQueueKeyspace keyspace() {
+        return keyspace;
+    }
+
     @PostConstruct
     void start() {
         if (!enabled) {

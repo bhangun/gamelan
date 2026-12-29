@@ -63,8 +63,8 @@ class RedisDelayedTaskPromoterQuarkusTest {
 
     @Test
     void cdiManagedPromoterReturnsDeferredTaskToReadyQueue() {
-        assertTrue(promoter.enabled, "the Quarkus test profile must enable the CDI-managed delayed promoter");
-        assertNotNull(promoter.keyspace, "the CDI-managed promoter must resolve its Redis keyspace at startup");
+        assertTrue(promoter.isEnabled(), "the Quarkus test profile must enable the CDI-managed delayed promoter");
+        assertNotNull(promoter.keyspace(), "the CDI-managed promoter must resolve its Redis keyspace at startup");
         NodeExecutionTask original = new NodeExecutionTask(
                 WorkflowRunId.of("redis-promoter-quarkus-run"),
                 NodeId.of("redis-promoter-quarkus-node"),

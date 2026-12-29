@@ -71,17 +71,16 @@ class RedisGrpcTaskStreamLifecycleIntegrationTest {
 
     @Test
     void verifyAcceptsExactOwnerLeaseAndFencingToken() throws Exception {
-        assertEquals("1", redis(RedisGrpcTaskStreamScripts.verifyCommand(
-                keyspace, EXECUTOR, context).toArray(String[]::new)).trim());
+        assertEquals("1", redisEval(RedisGrpcTaskStreamScripts.verifyCommand(
+                keyspace, EXECUTOR, context)).trim());
     }
 
     @Test
     void verifyRejectsStaleTokenAndDifferentExecutor() throws Exception {
-        String stale = redis(RedisGrpcTaskStreamScripts.verifyCommand(
-                keyspace, EXECUTOR, new DispatchContext(LEASE_ID, Long.MAX_VALUE - 1))
-                .toArray(String[]::new));
-        String wrongExecutor = redis(RedisGrpcTaskStreamScripts.verifyCommand(
-                keyspace, "other-executor", context).toArray(String[]::new));
+        String stale = redisEval(RedisGrpcTaskStreamScripts.verifyCommand(
+                keyspace, EXECUTOR, new DispatchContext(LEASE_ID, Long.MAX_VALUE - 1)));
+        String wrongExecutor = redisEval(RedisGrpcTaskStreamScripts.verifyCommand(
+                keyspace, "other-executor", context));
 
         assertTrue(stale.contains("assignment context mismatch"), stale);
         assertTrue(wrongExecutor.contains("owner mismatch"), wrongExecutor);
@@ -92,8 +91,8 @@ class RedisGrpcTaskStreamLifecycleIntegrationTest {
 
     @Test
     void completionAcknowledgesAndCleansAllOwnershipIndexesAtomically() throws Exception {
-        String result = redis(RedisGrpcTaskStreamScripts.completeCommand(
-                keyspace, GROUP, EXECUTOR, context, TASK_ID).toArray(String[]::new));
+        String result = redisEval(RedisGrpcTaskStreamScripts.completeCommand(
+                keyspace, GROUP, EXECUTOR, context, TASK_ID));
 
         assertEquals("1", result.split("\\n")[0]);
         assertEquals("1", result.split("\\n")[1]);
@@ -106,9 +105,9 @@ class RedisGrpcTaskStreamLifecycleIntegrationTest {
 
     @Test
     void staleCompletionLeavesPendingEntryAndOwnershipIndexesUntouched() throws Exception {
-        String result = redis(RedisGrpcTaskStreamScripts.completeCommand(
+        String result = redisEval(RedisGrpcTaskStreamScripts.completeCommand(
                 keyspace, GROUP, EXECUTOR,
-                new DispatchContext(LEASE_ID, Long.MAX_VALUE - 1), TASK_ID).toArray(String[]::new));
+                new DispatchContext(LEASE_ID, Long.MAX_VALUE - 1), TASK_ID));
 
         assertTrue(result.contains("assignment context mismatch"), result);
         assertEquals(EXECUTOR, redis("GET", keyspace.ownerKey()).trim());
@@ -120,12 +119,21 @@ class RedisGrpcTaskStreamLifecycleIntegrationTest {
 
     @Test
     void completionRejectsAnotherExecutorWithoutCleaningOwnership() throws Exception {
-        String result = redis(RedisGrpcTaskStreamScripts.completeCommand(
-                keyspace, GROUP, "other-executor", context, TASK_ID).toArray(String[]::new));
+        String result = redisEval(RedisGrpcTaskStreamScripts.completeCommand(
+                keyspace, GROUP, "other-executor", context, TASK_ID));
 
         assertTrue(result.contains("owner mismatch"), result);
         assertEquals(EXECUTOR, redis("GET", keyspace.ownerKey()).trim());
         assertEquals("1", redis("XPENDING", keyspace.streamKey(), GROUP).split("\\n")[0]);
+    }
+
+    private static String redisEval(java.util.List<String> evalArgs) throws IOException, InterruptedException {
+        String[] command = new String[evalArgs.size() + 1];
+        command[0] = "EVAL";
+        for (int i = 0; i < evalArgs.size(); i++) {
+            command[i + 1] = evalArgs.get(i);
+        }
+        return redis(command);
     }
 
     private static String redis(String... args) throws IOException, InterruptedException {
