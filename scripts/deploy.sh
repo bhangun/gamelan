@@ -18,7 +18,7 @@ RUN_BUILD=true
 SKIP_COMMIT=false
 FORCE=false
 LOCAL_MAVEN=false
-PUBLISH_GITHUB=false
+PUBLISH_GITHUB=true
 GITHUB_REPOSITORY="${GITHUB_REPOSITORY:-}"  # owner/repo, used to default GitHub Packages URL when available
 
 # Detect Java 25 if on macOS
@@ -53,10 +53,10 @@ resolve_github_repository() {
     fi
 
     remote_url="$(canonicalize_github_remote "$remote_url")"
-    if [[ "$remote_url" =~ ^git@github\.com:([^/]+)/([^/]+)(\.git)?$ ]]; then
-        echo "${BASH_REMATCH[1]}/${BASH_REMATCH[2]}"
-    elif [[ "$remote_url" =~ ^https://github\.com/([^/]+)/([^/]+?)(\.git)?$ ]]; then
-        echo "${BASH_REMATCH[1]}/${BASH_REMATCH[2]}"
+    if [[ "$remote_url" =~ ^git@github\.com:([^/]+)/([^/]+)$ ]]; then
+        echo "${BASH_REMATCH[1]}/${BASH_REMATCH[2]%.git}"
+    elif [[ "$remote_url" =~ ^https://github\.com/([^/]+)/([^/]+)$ ]]; then
+        echo "${BASH_REMATCH[1]}/${BASH_REMATCH[2]%.git}"
     else
         echo "${GITHUB_REPOSITORY:-}"
     fi
@@ -103,8 +103,8 @@ usage() {
     echo "  --no-build                       Skip Maven build and deployment"
     echo "  --keep-tests                     Do not skip tests during build"
     echo "  --skip-commit                    Skip git commit after version update"
-    echo "  --local-maven, --local           Build and install to local Maven repository (~/.m2)"
-    echo "  --github                         Deploy to GitHub Packages (requires GITHUB_REPOSITORY or configured distributionManagement)"
+    echo "  --local-maven, --local           Build and install to local Maven repository (~/.m2) only"
+    echo "  --github                         Deploy to GitHub Packages (default unless --local-maven is set)"
     echo "  --dry-run                        Show commands without executing them"
     echo "  -h, --help                       Display this help message"
     echo ""
@@ -131,8 +131,8 @@ while [[ "$#" -gt 0 ]]; do
         --no-build|--no-jar) RUN_BUILD=false ;;
         --keep-tests) SKIP_TESTS=false ;;
         --skip-commit) SKIP_COMMIT=true ;;
-        --local-maven|--local) LOCAL_MAVEN=true ;;
-        --github) PUBLISH_GITHUB=true ;;
+        --local-maven|--local) LOCAL_MAVEN=true; PUBLISH_GITHUB=false ;;
+        --github) PUBLISH_GITHUB=true; LOCAL_MAVEN=false ;;
         --dry-run) DRY_RUN=true ;;
         -h|--help) usage ;;
         *) echo -e "${RED}Unknown parameter: $1${NC}"; usage ;;
@@ -181,14 +181,14 @@ if [ -n "$NEW_VERSION" ]; then
         fi
     fi
 
-    # Update Gradle configurations if build.gradle.kts exists
-    if [ -f "build.gradle.kts" ]; then
-        echo -e "${BLUE}>>> Updating Gradle configurations...${NC}"
+    # Update Gradle version in gradle.properties (single source of truth for Gradle builds)
+    if [ -f "gradle.properties" ]; then
+        echo -e "${BLUE}>>> Updating Gradle version in gradle.properties...${NC}"
         if [ "$DRY_RUN" = true ]; then
-            echo -e "${YELLOW}[DRY-RUN]${NC} sed -i.bak -e \"s/extra\\[\\\"gamelanVersion\\\"\\] = \\\".*\\\"/extra\\[\\\"gamelanVersion\\\"\\] = \\\"$NEW_VERSION\\\"/\" build.gradle.kts"
+            echo -e "${YELLOW}[DRY-RUN]${NC} sed -i.bak -e \"s/^gamelan\\.version=.*/gamelan.version=$NEW_VERSION/\" gradle.properties"
         else
-            sed -i.bak -e "s/extra\[\"gamelanVersion\"\] = \".*\"/extra\[\"gamelanVersion\"\] = \"$NEW_VERSION\"/" build.gradle.kts
-            rm -f build.gradle.kts.bak
+            sed -i.bak -e "s/^gamelan\.version=.*/gamelan.version=$NEW_VERSION/" gradle.properties
+            rm -f gradle.properties.bak
         fi
     fi
     
@@ -197,8 +197,8 @@ if [ -n "$NEW_VERSION" ]; then
     if [ "$SKIP_COMMIT" = false ] && [ "$DRY_RUN" = false ]; then
         echo -e "${BLUE}>>> Committing version changes...${NC}"
         git add pom.xml **/pom.xml 2>/dev/null || true
-        if [ -f "build.gradle.kts" ]; then
-            git add build.gradle.kts
+        if [ -f "gradle.properties" ]; then
+            git add gradle.properties
         fi
         if git commit -m "chore: bump version to $NEW_VERSION"; then
             COMMIT_SUCCESS=true
@@ -285,19 +285,39 @@ if [ "$RUN_BUILD" = true ]; then
     fi
 
     if [ "$SKIP_TESTS" = true ]; then
-        MVN_ARGS="$MVN_ARGS -DskipTests -Dmaven.test.skip=true"
+        # Keep test-compile enabled so test-jar artifacts (e.g. gamelan-engine-spi:tests) are built and deployed.
+        MVN_ARGS="$MVN_ARGS -DskipTests"
     fi
 
     if [ "$OFFLINE" = true ]; then
         MVN_ARGS="$MVN_ARGS -o"
     fi
 
+    if [ "$PUBLISH_GITHUB" = true ] && [ -n "$GITHUB_REPOSITORY" ]; then
+        GH_PACKAGES_URL="https://maven.pkg.github.com/$GITHUB_REPOSITORY"
+        if [ -z "$REPO_URL" ]; then
+            REPO_URL="$GH_PACKAGES_URL"
+        fi
+        if [ -z "$SNAPSHOT_REPO_URL" ]; then
+            SNAPSHOT_REPO_URL="$GH_PACKAGES_URL"
+        fi
+        echo -e "${BLUE}>>> Publishing to GitHub Packages: ${GREEN}$GH_PACKAGES_URL${NC}"
+    fi
+
     if [ -n "$REPO_URL" ]; then
-        MVN_ARGS="$MVN_ARGS -DaltReleaseDeploymentRepository=release-repo::default::$REPO_URL"
+        REPO_ID="release-repo"
+        if [[ "$REPO_URL" == https://maven.pkg.github.com/* ]]; then
+            REPO_ID="github"
+        fi
+        MVN_ARGS="$MVN_ARGS -DaltReleaseDeploymentRepository=${REPO_ID}::default::$REPO_URL"
     fi
 
     if [ -n "$SNAPSHOT_REPO_URL" ]; then
-        MVN_ARGS="$MVN_ARGS -DaltSnapshotDeploymentRepository=snapshot-repo::default::$SNAPSHOT_REPO_URL"
+        SNAPSHOT_REPO_ID="snapshot-repo"
+        if [[ "$SNAPSHOT_REPO_URL" == https://maven.pkg.github.com/* ]]; then
+            SNAPSHOT_REPO_ID="github"
+        fi
+        MVN_ARGS="$MVN_ARGS -DaltSnapshotDeploymentRepository=${SNAPSHOT_REPO_ID}::default::$SNAPSHOT_REPO_URL"
     fi
 
     echo -e "${BLUE}>>> Running Maven build/deployment: $MVN_CMD $MVN_ARGS${NC}"

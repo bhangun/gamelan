@@ -14,7 +14,6 @@ dependencies {
     api(libs.org.slf4j.slf4j.api.x1)
     api("jakarta.enterprise:jakarta.enterprise.cdi-api:4.1.0")
     api("jakarta.inject:jakarta.inject-api:2.0.1")
-    api("org.eclipse.microprofile.config:microprofile-config-api:3.1")
     api("org.eclipse.microprofile.openapi:microprofile-openapi-api:3.1.1")
     api(libs.com.fasterxml.jackson.core.jackson.annotations)
     api(libs.com.fasterxml.jackson.core.jackson.databind.x1)

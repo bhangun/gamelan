@@ -72,7 +72,7 @@ jacoco/
 
 # Environment specific
 .env
-config/
+/config/
 secrets/
 credentials.json
 

@@ -14,24 +14,21 @@
 quarkus:
   # ==================== CORE CONFIGURATION ====================
   index-dependency:
-    gamelan-common:
-      group-id: tech.kayys.gamelan
-      artifact-id: gamelan-common
-    gamelan-registry:
-      group-id: tech.kayys.gamelan
-      artifact-id: gamelan-registry
-    gamelan-grpc:
-      group-id: tech.kayys.gamelan
-      artifact-id: gamelan-grpc
     gamelan-engine:
       group-id: tech.kayys.gamelan
       artifact-id: gamelan-engine
-    gamelan-kafka:
+    gamelan-executor-registry:
       group-id: tech.kayys.gamelan
-      artifact-id: gamelan-kafka
+      artifact-id: gamelan-executor-registry
+    gamelan-protocol-grpc:
+      group-id: tech.kayys.gamelan
+      artifact-id: gamelan-protocol-grpc
+    gamelan-protocol-kafka:
+      group-id: tech.kayys.gamelan
+      artifact-id: gamelan-protocol-kafka
   application:
     name: gamelan-workflow-engine
-    version: 1.0.0
+    version: 0.1.1
   arc:
     selected-alternatives: tech.kayys.gamelan.kafka.KafkaEventPublisher
 
@@ -172,7 +169,7 @@ quarkus:
       format: "%d{yyyy-MM-dd HH:mm:ss,SSS} %-5p [%c{3.}] (%t) %s%e%n"
       
     category:
-      "tech.kayys.gamelan": ${GAMELAN_LOG_LEVEL:DEBUG}
+      "tech.kayys.gamelan": ${GAMELAN_LOG_LEVEL:INFO}
       "io.quarkus": INFO
       "org.hibernate": INFO
       "io.netty": WARN  # Suppress Epoll warnings and other netty debug messages

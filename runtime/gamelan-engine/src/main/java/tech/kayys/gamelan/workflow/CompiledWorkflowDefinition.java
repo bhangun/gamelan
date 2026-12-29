@@ -54,6 +54,17 @@ public record CompiledWorkflowDefinition(
                     "Workflow compilation rejected invalid definition: " + String.join("; ", errors));
         }
 
+        return build(definition);
+    }
+
+    static CompiledWorkflowDefinition compileUnvalidated(WorkflowDefinition definition) {
+        if (definition == null) {
+            throw new IllegalArgumentException("WorkflowDefinition cannot be null");
+        }
+        return build(definition);
+    }
+
+    private static CompiledWorkflowDefinition build(WorkflowDefinition definition) {
         List<NodeDefinition> nodes = definition.nodes() != null ? definition.nodes() : List.of();
         Map<NodeId, NodeDefinition> nodesById = indexNodes(nodes);
         Map<NodeId, List<NodeId>> dependenciesByNode = dependenciesByNode(nodes);

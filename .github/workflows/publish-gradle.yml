@@ -32,8 +32,7 @@ jobs:
           java-version: '25'
           distribution: temurin
 
-      # The repository's wrapper JAR is currently absent. Install the pinned
-      # Gradle distribution directly and invoke `gradle`, not `./gradlew`.
+      # Install the pinned Gradle distribution directly for reproducible CI publishes.
       - name: Set up Gradle 9.6.0
         uses: gradle/actions/setup-gradle@v4
         with:

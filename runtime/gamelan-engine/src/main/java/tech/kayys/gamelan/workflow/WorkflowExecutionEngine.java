@@ -259,6 +259,9 @@ public class WorkflowExecutionEngine {
     }
 
     private CompiledWorkflowDefinition compile(WorkflowDefinition definition) {
+        if (!planningValidationEnabled) {
+            return CompiledWorkflowDefinition.compileUnvalidated(definition);
+        }
         return definitionCompiler != null
                 ? definitionCompiler.compile(definition)
                 : CompiledWorkflowDefinition.compile(definition);
